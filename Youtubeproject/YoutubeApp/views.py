@@ -4,8 +4,6 @@ from django.http import HttpResponse
 import yt_dlp as youtube_dl
 from .forms import DownloadForm
 import re
-import os
-import tempfile
 
 
 def facebook(request):
@@ -26,7 +24,7 @@ def services(request):
 
 
 def youtube(request):
-    form = DownloadForm(request.POST or None, request.FILES or None)
+    form = DownloadForm(request.POST or None)
 
 
     if form.is_valid():
@@ -40,14 +38,6 @@ def youtube(request):
             'format': 'best',
             'noplaylist': True,
         }
-
-        cookies_file = form.cleaned_data.get("cookies_file")
-        temp_cookie_path = None
-        if cookies_file:
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".txt") as temp_file:
-                temp_file.write(cookies_file.read())
-                temp_cookie_path = temp_file.name
-            ydl_opts['cookiefile'] = temp_cookie_path
 
         try:
             with youtube_dl.YoutubeDL(ydl_opts) as ydl:
@@ -89,8 +79,5 @@ def youtube(request):
 
         except Exception as e:
             return HttpResponse(f'An error occurred: {str(e)}')
-        finally:
-            if temp_cookie_path and os.path.exists(temp_cookie_path):
-                os.unlink(temp_cookie_path)
 
     return render(request, 'youtube.html', {'form': form})
